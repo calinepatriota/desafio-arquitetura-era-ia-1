@@ -57,11 +57,11 @@ model_list:
 
   # ---------------------------------------------------------------- F3 relatório de temas
   - model_name: helpdesk-topics
-    litellm_params: { <<: *claude-large, timeout: 20 }
+    litellm_params: { <<: *claude-large, timeout: 15 }
   - model_name: helpdesk-topics.fallback
-    litellm_params: { <<: *gpt-large, timeout: 20 }
+    litellm_params: { <<: *gpt-large, timeout: 15 }
   - model_name: helpdesk-topics.weak
-    litellm_params: { <<: *claude-mini, timeout: 10 }
+    litellm_params: { <<: *claude-mini, timeout: 8 }
 
   # ---------------------------------------------------------------- F4 extração
   - model_name: helpdesk-extract

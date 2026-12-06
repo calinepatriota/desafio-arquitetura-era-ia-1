@@ -1,4 +1,13 @@
-"""Comportamento observado das 4 features na v1-coupled (síncrono, resultado no corpo)."""
+"""Comportamento das 4 features.
+
+Nas tags v1-coupled e v2-decoupled esta suíte fixava o contrato antigo (tudo síncrono). Na main,
+F2 (streaming SSE) e F3 (Asynchronous Request-Reply) mudaram de modo de execução (ADR 0004): os
+testes delas foram atualizados para o contrato novo, e o RESULTADO continua fixado pelas mesmas
+goldens da v1 (o texto da sugestão e o relatório de temas são idênticos).
+"""
+
+import json
+import time
 
 import pytest
 
@@ -52,10 +61,23 @@ def test_f1_sem_ticket_id_e_recusado(client):
     (DOUBLE_CHARGE, "suggestion_TK-00007.json"),
 ])
 def test_f2_sugere_resposta(client, ticket, file):
-    r = client.post("/tickets/reply-suggestion", json=ticket)
-    assert r.status_code == 200
-    assert r.headers["content-type"] == "application/json"
-    assert r.json() == golden(file)
+    chunks, last = [], None
+    with client.stream("POST", "/tickets/reply-suggestion", json=ticket) as r:
+        assert r.status_code == 200
+        assert r.headers["content-type"].startswith("text/event-stream")
+        event = None
+        for line in r.iter_lines():
+            if line.startswith("event:"):
+                event = line.split(":", 1)[1].strip()
+            elif line.startswith("data:"):
+                data = json.loads(line.split(":", 1)[1])
+                if event is None:
+                    chunks.append(data["chunk"])
+                else:
+                    last = (event, data)
+                event = None
+    assert last == ("end", {"ticket_id": ticket["ticket_id"]})
+    assert {"ticket_id": ticket["ticket_id"], "suggestion": "".join(chunks)} == golden(file)
 
 
 def test_f2_sem_texto_e_recusado(client):
@@ -70,15 +92,27 @@ def test_f2_sem_texto_e_recusado(client):
     ({"start": "2026-08-01", "end": "2026-08-02"}, "topics_2026-08-01_2026-08-02.json"),
 ])
 def test_f3_relatorio_de_temas(client, period, file):
-    r = client.post("/reports/topics", json=period)
-    assert r.status_code == 200
-    assert r.json() == golden(file)
+    assert report(client, period) == golden(file)
 
 
 def test_f3_periodo_sem_tickets(client):
-    r = client.post("/reports/topics", json={"start": "2026-09-01", "end": "2026-09-02"})
-    assert r.status_code == 200
-    assert r.json() == {"start": "2026-09-01", "end": "2026-09-02", "total_tickets": 0, "topics": []}
+    period = {"start": "2026-09-01", "end": "2026-09-02"}
+    assert report(client, period) == {**period, "total_tickets": 0, "topics": []}
+
+
+def report(client, period):
+    r = client.post("/reports/topics", json=period)
+    assert r.status_code == 202
+    status_url = r.headers["location"]
+    for _ in range(60):
+        s = client.get(status_url)
+        if s.status_code == 303:
+            result = client.get(s.headers["location"])
+            assert result.status_code == 200
+            return result.json()
+        assert s.status_code == 200 and s.json()["state"] in {"pending", "running"}
+        time.sleep(1)
+    pytest.fail("relatório não ficou pronto")
 
 
 def test_f3_inicio_depois_do_fim_e_recusado(client):

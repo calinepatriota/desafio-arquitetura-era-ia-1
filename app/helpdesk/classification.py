@@ -9,11 +9,12 @@ PRIORITIES = {"low", "medium", "high"}
 
 
 class Classifier:
-    def __init__(self, model: LanguageModel):
+    def __init__(self, model: LanguageModel, timeout_s: float):
         self._model = model
+        self._timeout_s = timeout_s
 
     async def classify(self, ticket: TicketInput) -> Classification:
-        text = await self._model.complete(CAPABILITY, "classify", ticket.text)
+        text = await self._model.complete(CAPABILITY, "classify", ticket.text, self._timeout_s)
         data = json.loads(text)
         if data.get("category") not in CATEGORIES or data.get("priority") not in PRIORITIES:
             raise InvalidModelOutput("Classificação fora dos valores permitidos")

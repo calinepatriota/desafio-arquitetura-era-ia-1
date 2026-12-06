@@ -1,13 +1,19 @@
+from collections.abc import AsyncIterator
+
 from .ports import LanguageModel
-from .schemas import ReplySuggestion, TicketInput
+from .schemas import TicketInput
 
 CAPABILITY = "helpdesk-suggest"
 
 
 class ReplySuggester:
-    def __init__(self, model: LanguageModel):
-        self._model = model
+    """Sugestão de resposta entregue aos poucos: o atendente começa a ler no primeiro trecho."""
 
-    async def suggest(self, ticket: TicketInput) -> ReplySuggestion:
-        text = await self._model.complete(CAPABILITY, "suggest", ticket.text)
-        return ReplySuggestion(ticket_id=ticket.ticket_id, suggestion=text)
+    def __init__(self, model: LanguageModel, first_chunk_timeout_s: float, idle_timeout_s: float):
+        self._model = model
+        self._first_chunk_timeout_s = first_chunk_timeout_s
+        self._idle_timeout_s = idle_timeout_s
+
+    def suggest(self, ticket: TicketInput) -> AsyncIterator[str]:
+        return self._model.stream(CAPABILITY, "suggest", ticket.text,
+                                  self._first_chunk_timeout_s, self._idle_timeout_s)
