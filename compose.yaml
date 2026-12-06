@@ -54,9 +54,9 @@ services:
       timeout: 3s
       retries: 30
 
+  # A aplicação recebe só a URL e a chave virtual do gateway: nenhuma chave de provider.
   app:
     build: ./app
-    env_file: .env
     environment:
       GATEWAY_URL: http://gateway:4000/v1
       GATEWAY_API_KEY: ${GATEWAY_APP_KEY}
@@ -68,7 +68,5 @@ services:
       timeout: 3s
       retries: 20
     depends_on:
-      provider-fake:
-        condition: service_healthy
       gateway:
         condition: service_healthy

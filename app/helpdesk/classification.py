@@ -1,9 +1,9 @@
 import json
 
-from . import config
 from .ports import InvalidModelOutput, LanguageModel
 from .schemas import Classification, TicketInput
 
+CAPABILITY = "helpdesk-classify"
 CATEGORIES = {"delivery", "payment", "exchange_return", "product_defect", "other"}
 PRIORITIES = {"low", "medium", "high"}
 
@@ -13,7 +13,7 @@ class Classifier:
         self._model = model
 
     async def classify(self, ticket: TicketInput) -> Classification:
-        text = await self._model.complete(config.CLASSIFICATION_CAPABILITY, "classify", ticket.text)
+        text = await self._model.complete(CAPABILITY, "classify", ticket.text)
         data = json.loads(text)
         if data.get("category") not in CATEGORIES or data.get("priority") not in PRIORITIES:
             raise InvalidModelOutput("Classificação fora dos valores permitidos")

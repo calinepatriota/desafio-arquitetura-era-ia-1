@@ -41,3 +41,8 @@ class TopicsReport(BaseModel):
     end: date
     total_tickets: int
     topics: list[Topic]
+
+
+class Ticket(BaseModel):
+    id: str
+    text: str
