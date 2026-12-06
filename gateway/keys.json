@@ -1,0 +1,25 @@
+[
+  {
+    "key_alias": "helpdesk-app",
+    "key_env": "GATEWAY_APP_KEY",
+    "models": ["helpdesk-classify", "helpdesk-suggest", "helpdesk-extract", "helpdesk-topics"],
+    "rpm_limit": 600,
+    "max_budget": 50.0,
+    "budget_duration": "30d",
+    "metadata": {"purpose": "aplicação do helpdesk (F1-F4)"}
+  },
+  {
+    "key_alias": "demo-budget",
+    "key": "sk-gw-demo-budget-0001",
+    "models": ["helpdesk-classify"],
+    "max_budget": 0.00001,
+    "metadata": {"purpose": "roteiro de governança: orçamento de US$ 0,00001 estoura na 1ª chamada"}
+  },
+  {
+    "key_alias": "demo-rpm",
+    "key": "sk-gw-demo-ratelimit-0001",
+    "models": ["helpdesk-classify"],
+    "rpm_limit": 2,
+    "metadata": {"purpose": "roteiro de governança: 2 requisições por minuto"}
+  }
+]

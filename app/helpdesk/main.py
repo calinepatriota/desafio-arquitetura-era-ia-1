@@ -1,10 +1,14 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 
 from . import classification, extraction, report, suggestion
+from .adapters.gateway import GatewayLanguageModel
+from .ports import InvalidModelOutput
 from .schemas import (Classification, OrderData, PeriodInput, ReplySuggestion, TicketInput,
                       TopicsReport)
 
 app = FastAPI(title="Helpdesk")
+
+classifier = classification.Classifier(GatewayLanguageModel())
 
 
 @app.get("/health")
@@ -13,8 +17,11 @@ def health():
 
 
 @app.post("/tickets/classification")
-def classify_ticket(ticket: TicketInput) -> Classification:
-    return classification.classify(ticket)
+async def classify_ticket(ticket: TicketInput) -> Classification:
+    try:
+        return await classifier.classify(ticket)
+    except InvalidModelOutput as error:
+        raise HTTPException(status_code=502, detail=str(error))
 
 
 @app.post("/tickets/reply-suggestion")
